@@ -3,14 +3,22 @@
     streamlit run app/streamlit_app.py
 """
 
+import sys
+from pathlib import Path
+
 import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
-from promo_uplift.config import MODELS_DIR
-from promo_uplift.data import load_hillstrom
-from promo_uplift.simulate import add_profit, campaign_curves
+# Make the package importable when the app runs from a plain checkout
+# (e.g. Streamlit Community Cloud) without `pip install -e .`.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from promo_uplift.config import MODELS_DIR  # noqa: E402
+from promo_uplift.data import features, load_hillstrom  # noqa: E402
+from promo_uplift.models import MultiArmModel  # noqa: E402
+from promo_uplift.simulate import add_profit, campaign_curves  # noqa: E402
 
 st.set_page_config(page_title="Promo targeting planner", layout="wide")
 
@@ -27,10 +35,13 @@ def curves(arm: str) -> pd.DataFrame:
     return campaign_curves(load_hillstrom(), arm)
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner="Training the model...")
 def multi_arm_model():
     path = MODELS_DIR / "multi_arm.joblib"
-    return joblib.load(path) if path.exists() else None
+    if path.exists():
+        return joblib.load(path)
+    df = load_hillstrom()
+    return MultiArmModel().fit(features(df), df["visit"], df["arm"])
 
 
 st.title("Promo targeting planner")
@@ -94,23 +105,20 @@ with tab_plan:
 
 with tab_score:
     model = multi_arm_model()
-    if model is None:
-        st.warning("No trained model found. Run `python -m promo_uplift.train` first.")
-    else:
-        c1, c2, c3 = st.columns(3)
-        customer = pd.DataFrame([{
-            "recency": c1.slider("Months since last purchase", 1, 12, 3),
-            "history": c1.number_input("Spent in the past year ($)", 0.0, 5000.0, 250.0, step=10.0),
-            "mens": int(c2.checkbox("Bought men's items", True)),
-            "womens": int(c2.checkbox("Bought women's items", False)),
-            "newbie": int(c2.checkbox("New customer", False)),
-            "zip_code": c3.selectbox("Area", ["Urban", "Surburban", "Rural"],
-                                     format_func=lambda z: "Suburban" if z == "Surburban" else z),
-            "channel": c3.selectbox("Channel", ["Web", "Phone", "Multichannel"]),
-        }])
-        p = model.predict_outcomes(customer).iloc[0]
-        up = model.predict_uplift(customer).iloc[0]
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Visit probability, no email", f"{p['control']:.1%}")
-        m2.metric("Men's email", f"{p['mens']:.1%}", f"{up['mens'] * 100:+.1f} pts")
-        m3.metric("Women's email", f"{p['womens']:.1%}", f"{up['womens'] * 100:+.1f} pts")
+    c1, c2, c3 = st.columns(3)
+    customer = pd.DataFrame([{
+        "recency": c1.slider("Months since last purchase", 1, 12, 3),
+        "history": c1.number_input("Spent in the past year ($)", 0.0, 5000.0, 250.0, step=10.0),
+        "mens": int(c2.checkbox("Bought men's items", True)),
+        "womens": int(c2.checkbox("Bought women's items", False)),
+        "newbie": int(c2.checkbox("New customer", False)),
+        "zip_code": c3.selectbox("Area", ["Urban", "Surburban", "Rural"],
+                                 format_func=lambda z: "Suburban" if z == "Surburban" else z),
+        "channel": c3.selectbox("Channel", ["Web", "Phone", "Multichannel"]),
+    }])
+    p = model.predict_outcomes(customer).iloc[0]
+    up = model.predict_uplift(customer).iloc[0]
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Visit probability, no email", f"{p['control']:.1%}")
+    m2.metric("Men's email", f"{p['mens']:.1%}", f"{up['mens'] * 100:+.1f} pts")
+    m3.metric("Women's email", f"{p['womens']:.1%}", f"{up['womens'] * 100:+.1f} pts")
