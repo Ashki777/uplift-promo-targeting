@@ -4,6 +4,8 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
+**Live demo:** [uplift-promo-targeting.streamlit.app](https://uplift-promo-targeting.streamlit.app)
+
 Uplift modelling on a randomised email experiment: estimating who each email *changes the behaviour of*, rather than who is likely to buy anyway, and turning that into a targeting decision with a profit estimate.
 
 ![Planner app](reports/figures/app.png)
