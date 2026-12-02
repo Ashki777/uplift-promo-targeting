@@ -1,5 +1,9 @@
 # Who should get the promo email?
 
+[![tests](https://github.com/Ashki777/uplift-promo-targeting/actions/workflows/tests.yml/badge.svg)](https://github.com/Ashki777/uplift-promo-targeting/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 Uplift modelling on a randomised email experiment: estimating who each email *changes the behaviour of*, rather than who is likely to buy anyway, and turning that into a targeting decision with a profit estimate.
 
 ![Planner app](reports/figures/app.png)
