@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "promo-uplift"
+version = "0.1.0"
+description = "Uplift modelling for email promo targeting (Hillstrom experiment)"
+requires-python = ">=3.10"
+authors = [{ name = "Ashkan Abbasian" }]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::RuntimeWarning"]
